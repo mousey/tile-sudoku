@@ -1,4 +1,4 @@
-const CACHE_NAME = 'tilesudoku-v3';
+const CACHE_NAME = 'tilesudoku-v4';
 const ASSETS = [
   './',
   './index.html',

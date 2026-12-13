@@ -279,6 +279,7 @@ class SudokuApp {
       elapsedSeconds: 0,
       mistakes: 0,
       hints: 0,
+      hintedCells: [],
       totalEmptyCells,
       history: [],
       completed: false,
@@ -399,16 +400,20 @@ class SudokuApp {
   useHint() {
     if (this.paused || this.game.completed) return;
 
-    // Prefer selected cell if it is empty or wrong; otherwise pick first empty/wrong cell
-    let targetIdx = this.selectedIdx;
-    if (
-      targetIdx === null ||
-      this.game.board[targetIdx] === this.game.solution[targetIdx]
-    ) {
-      targetIdx = this.game.board.findIndex((val, i) => val !== this.game.solution[i]);
+    const unsolved = [];
+    for (let i = 0; i < 81; i++) {
+      if (this.game.board[i] !== this.game.solution[i]) {
+        unsolved.push(i);
+      }
     }
+    if (unsolved.length === 0) return;
 
-    if (targetIdx === -1) return;
+    // Use selected cell only if it is currently unsolved; otherwise pick a random unsolved cell
+    let targetIdx =
+      this.selectedIdx !== null &&
+      this.game.board[this.selectedIdx] !== this.game.solution[this.selectedIdx]
+        ? this.selectedIdx
+        : unsolved[Math.floor(Math.random() * unsolved.length)];
 
     this.vibrate(15);
     this.pushHistory();
@@ -416,6 +421,12 @@ class SudokuApp {
     this.game.board[targetIdx] = correctDigit;
     this.game.notes[targetIdx] = 0;
     this.game.hints++;
+    if (!Array.isArray(this.game.hintedCells)) {
+      this.game.hintedCells = [];
+    }
+    if (!this.game.hintedCells.includes(targetIdx)) {
+      this.game.hintedCells.push(targetIdx);
+    }
     this.selectedIdx = targetIdx;
 
     if (this.settings.autoNotes) {
@@ -467,22 +478,31 @@ class SudokuApp {
     );
   }
 
+  getUserSolvedCount() {
+    const hinted = new Set(this.game.hintedCells || []);
+    let correctCells = 0;
+    for (let i = 0; i < 81; i++) {
+      if (
+        this.game.puzzle[i] === 0 &&
+        this.game.board[i] === this.game.solution[i] &&
+        !hinted.has(i)
+      ) {
+        correctCells++;
+      }
+    }
+    return correctCells;
+  }
+
   getLiveScore() {
     if (this.game.completed && typeof this.game.finalScore === 'number') {
       return this.game.finalScore;
-    }
-    let correctCells = 0;
-    for (let i = 0; i < 81; i++) {
-      if (this.game.puzzle[i] === 0 && this.game.board[i] === this.game.solution[i]) {
-        correctCells++;
-      }
     }
     return calculateScore({
       difficulty: this.game.difficulty,
       elapsedSeconds: this.game.elapsedSeconds,
       mistakes: this.game.mistakes,
       hints: this.game.hints,
-      correctCells,
+      correctCells: this.getUserSolvedCount(),
       totalEmptyCells: this.game.totalEmptyCells,
     });
   }
@@ -494,6 +514,8 @@ class SudokuApp {
       elapsedSeconds: this.game.elapsedSeconds,
       mistakes: this.game.mistakes,
       hints: this.game.hints,
+      correctCells: this.getUserSolvedCount(),
+      totalEmptyCells: this.game.totalEmptyCells,
     });
     this.game.finalScore = finalScore;
     this.saveGame();
