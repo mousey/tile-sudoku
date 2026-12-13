@@ -1,0 +1,262 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#2563eb" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="description" content="Offline-first Sudoku PWA with Mahjong-style number tiles, smart highlights, timer, and difficulty-weighted scoring." />
+  <title>TileSudoku — Offline Sudoku</title>
+  <link rel="manifest" href="./manifest.webmanifest" />
+  <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png" />
+  <link rel="apple-touch-icon" href="./icons/icon-192.png" />
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Top Bar -->
+    <header class="top-bar">
+      <button id="btn-new-game" class="icon-btn text-pill" aria-label="New Game" title="New Game">
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M12 5v14M5 12h14"/>
+        </svg>
+        <span>New</span>
+      </button>
+
+      <h1 class="app-title">TileSudoku</h1>
+
+      <div class="top-actions">
+        <button id="btn-stats" class="icon-btn" aria-label="Statistics & High Scores" title="Statistics">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/>
+            <path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/>
+            <path d="M4 22h16"/>
+            <path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"/>
+            <path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"/>
+            <path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"/>
+          </svg>
+        </button>
+        <button id="btn-theme" class="icon-btn" aria-label="Toggle Dark Mode" title="Toggle Theme">
+          <svg id="icon-moon" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/>
+          </svg>
+          <svg id="icon-sun" class="hidden" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="4"/>
+            <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/>
+          </svg>
+        </button>
+        <button id="btn-settings" class="icon-btn" aria-label="Settings" title="Settings">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/>
+            <circle cx="12" cy="12" r="3"/>
+          </svg>
+        </button>
+      </div>
+    </header>
+
+    <!-- Stats Strip (Difficulty, Mistakes, Score, Time + Pause) -->
+    <section class="stats-strip" aria-label="Game status">
+      <div class="stat-item">
+        <span class="stat-label">Difficulty</span>
+        <span id="stat-difficulty" class="stat-value">Easy</span>
+      </div>
+      <div class="stat-item">
+        <span class="stat-label">Mistakes</span>
+        <span id="stat-mistakes" class="stat-value">0</span>
+      </div>
+      <div class="stat-item">
+        <span class="stat-label">Score</span>
+        <span id="stat-score" class="stat-value">0</span>
+      </div>
+      <div class="stat-item stat-time-group">
+        <div>
+          <span class="stat-label">Time</span>
+          <span id="stat-time" class="stat-value tabular">0:00</span>
+        </div>
+        <button id="btn-pause" class="pause-btn" aria-label="Pause Game" title="Pause">
+          <svg id="icon-pause" viewBox="0 0 24 24" width="16" height="16" fill="currentColor">
+            <rect x="6" y="5" width="4" height="14" rx="1"/>
+            <rect x="14" y="5" width="4" height="14" rx="1"/>
+          </svg>
+          <svg id="icon-play" class="hidden" viewBox="0 0 24 24" width="16" height="16" fill="currentColor">
+            <polygon points="7,5 19,12 7,19"/>
+          </svg>
+        </button>
+      </div>
+    </section>
+
+    <!-- Main Sudoku Board -->
+    <main class="board-container">
+      <div id="sudoku-board" class="sudoku-board" role="grid" aria-label="Sudoku board"></div>
+
+      <!-- Pause Overlay -->
+      <div id="pause-overlay" class="pause-overlay hidden" aria-hidden="true">
+        <div class="pause-card">
+          <p class="pause-title">Game Paused</p>
+          <p class="pause-sub">Timer stopped while paused</p>
+          <button id="btn-resume" class="primary-btn">Resume Game</button>
+        </div>
+      </div>
+    </main>
+
+    <!-- Action Toolbar -->
+    <section class="action-bar" aria-label="Board actions">
+      <button id="btn-undo" class="action-btn" aria-label="Undo">
+        <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M9 14 4 9l5-5"/>
+          <path d="M4 9h10.5a5.5 5.5 0 0 1 5.5 5.5a5.5 5.5 0 0 1-5.5 5.5H11"/>
+        </svg>
+        <span>Undo</span>
+      </button>
+
+      <button id="btn-erase" class="action-btn" aria-label="Erase">
+        <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="m7 21-4.3-4.3c-1-1-1-2.5 0-3.4l9.6-9.6c1-1 2.5-1 3.4 0l5.6 5.6c1 1 1 2.5 0 3.4L13 21"/>
+          <path d="M22 21H7"/>
+          <path d="m5 11 9 9"/>
+        </svg>
+        <span>Erase</span>
+      </button>
+
+      <button id="btn-notes" class="action-btn" aria-label="Toggle Notes" aria-pressed="false">
+        <span id="notes-badge" class="pill-badge">OFF</span>
+        <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M12 20h9"/>
+          <path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/>
+        </svg>
+        <span>Notes</span>
+      </button>
+
+      <button id="btn-hint" class="action-btn" aria-label="Hint">
+        <span id="hint-badge" class="pill-badge accent">Hint</span>
+        <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M15 14c.2-1 .7-1.7 1.5-2.5 1-.9 1.5-2.2 1.5-3.5A6 6 0 0 0 6 8c0 1 .2 2.2 1.5 3.5.7.7 1.3 1.5 1.5 2.5"/>
+          <path d="M9 18h6"/>
+          <path d="M10 22h4"/>
+        </svg>
+        <span>Hint</span>
+      </button>
+    </section>
+
+    <!-- Mahjong-style Number Tiles + Entered Count Underneath -->
+    <section id="number-pad" class="number-pad" aria-label="Number tiles"></section>
+  </div>
+
+  <!-- New Game / Difficulty Modal -->
+  <div id="modal-new-game" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="new-game-title">
+    <div class="modal-backdrop" data-close-modal="modal-new-game"></div>
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2 id="new-game-title">New Sudoku</h2>
+        <button class="close-btn" data-close-modal="modal-new-game" aria-label="Close">&times;</button>
+      </div>
+      <p class="modal-desc">Choose a difficulty. Harder puzzles and faster solves earn higher scores.</p>
+      <div class="difficulty-list">
+        <button class="diff-btn" data-difficulty="easy">
+          <span class="diff-name">Easy</span>
+          <span class="diff-meta">40 clues &bull; 1.0&times; score</span>
+        </button>
+        <button class="diff-btn" data-difficulty="medium">
+          <span class="diff-name">Medium</span>
+          <span class="diff-meta">33 clues &bull; 1.6&times; score</span>
+        </button>
+        <button class="diff-btn" data-difficulty="hard">
+          <span class="diff-name">Hard</span>
+          <span class="diff-meta">27 clues &bull; 2.4&times; score</span>
+        </button>
+        <button class="diff-btn" data-difficulty="expert">
+          <span class="diff-name">Expert</span>
+          <span class="diff-meta">23 clues &bull; 3.4&times; score</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Victory / Score Breakdown Modal -->
+  <div id="modal-victory" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="victory-title">
+    <div class="modal-backdrop"></div>
+    <div class="modal-card victory-card">
+      <div class="victory-trophy" aria-hidden="true">&#127942;</div>
+      <h2 id="victory-title">Puzzle Solved!</h2>
+      <p id="victory-best-badge" class="best-badge hidden">New Personal Best!</p>
+      <div class="victory-score-box">
+        <span class="victory-score-label">Final Score</span>
+        <span id="victory-score" class="victory-score-value">0</span>
+      </div>
+      <div class="victory-grid">
+        <div class="v-stat">
+          <span class="v-label">Difficulty</span>
+          <span id="victory-diff" class="v-val">Easy</span>
+        </div>
+        <div class="v-stat">
+          <span class="v-label">Time</span>
+          <span id="victory-time" class="v-val">0:00</span>
+        </div>
+        <div class="v-stat">
+          <span class="v-label">Mistakes</span>
+          <span id="victory-mistakes" class="v-val">0</span>
+        </div>
+        <div class="v-stat">
+          <span class="v-label">Hints</span>
+          <span id="victory-hints" class="v-val">0</span>
+        </div>
+      </div>
+      <button id="btn-victory-new" class="primary-btn full-width">Play Another</button>
+    </div>
+  </div>
+
+  <!-- Statistics Modal -->
+  <div id="modal-stats" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="stats-title">
+    <div class="modal-backdrop" data-close-modal="modal-stats"></div>
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2 id="stats-title">Your Statistics</h2>
+        <button class="close-btn" data-close-modal="modal-stats" aria-label="Close">&times;</button>
+      </div>
+      <div id="stats-content" class="stats-content"></div>
+      <button id="btn-reset-stats" class="danger-link">Reset Statistics</button>
+    </div>
+  </div>
+
+  <!-- Settings Modal -->
+  <div id="modal-settings" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="settings-title">
+    <div class="modal-backdrop" data-close-modal="modal-settings"></div>
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2 id="settings-title">Settings</h2>
+        <button class="close-btn" data-close-modal="modal-settings" aria-label="Close">&times;</button>
+      </div>
+      <div class="settings-list">
+        <label class="setting-row">
+          <div>
+            <span class="setting-name">Highlight Mistakes</span>
+            <span class="setting-desc">Show red indicator when a number is wrong</span>
+          </div>
+          <input type="checkbox" id="opt-highlight-errors" checked />
+        </label>
+        <label class="setting-row">
+          <div>
+            <span class="setting-name">Smart Auto-Notes</span>
+            <span class="setting-desc">Automatically remove matching notes in row, col &amp; box</span>
+          </div>
+          <input type="checkbox" id="opt-auto-notes" checked />
+        </label>
+        <label class="setting-row">
+          <div>
+            <span class="setting-name">Haptic Feedback</span>
+            <span class="setting-desc">Subtle vibration when tapping tiles (Android)</span>
+          </div>
+          <input type="checkbox" id="opt-haptics" checked />
+        </label>
+      </div>
+      <div class="offline-status">
+        <span class="status-dot"></span>
+        <span id="offline-label">Offline-ready PWA</span>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="./src/app.js"></script>
+</body>
+</html>
