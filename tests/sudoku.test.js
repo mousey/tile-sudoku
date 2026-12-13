@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {
   DIFFICULTIES,
   generatePuzzle,
+  gradePuzzle,
   solveBoard,
   hasConflict,
   isBoardSolved,
@@ -12,8 +13,11 @@ import { calculateScore, formatTime } from '../src/scoring.js';
 
 test('generatePuzzle produces valid unique-solution puzzles across all difficulties', () => {
   for (const diff of Object.keys(DIFFICULTIES)) {
-    const { puzzle, solution, difficulty } = generatePuzzle(diff);
+    const { puzzle, solution, difficulty, technique } = generatePuzzle(diff);
     assert.equal(difficulty, diff);
+    assert.ok(typeof technique === 'string' && technique.length > 0);
+    const graded = gradePuzzle(puzzle);
+    assert.ok(['easy', 'medium', 'hard', 'expert'].includes(graded.tier));
     assert.equal(puzzle.length, 81);
     assert.equal(solution.length, 81);
 
